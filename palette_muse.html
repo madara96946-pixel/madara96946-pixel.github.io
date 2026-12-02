@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Palette Muse v4 - キャラクター＆背景配色シミュレーター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F4F5F7;
+      color: #1F2937;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: transparent;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 0.5rem;
+    }
+    .char-part {
+      cursor: pointer;
+      transition: filter 0.14s ease, opacity 0.14s ease;
+    }
+    .char-part:hover {
+      filter: brightness(1.06) contrast(1.03);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-pink-500 to-amber-400 flex items-center justify-center text-white font-bold shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-gray-900 leading-tight">Palette Muse</h1>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">v4 ランダム配色</span>
+          </div>
+          <p class="text-xs text-gray-500">固定観念を超えた5色パレット＋提案色でキャラ＆背景を塗り分け</p>
+        </div>
+      </div>
+
+      <!-- 通知トースト -->
+      <div id="toast-message" class="hidden fixed bottom-5 right-5 z-50 bg-gray-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg">
+        コピーしました
+      </div>
+
+      <!-- ヘッダー操作ボタン -->
+      <div class="flex items-center gap-2">
+        <button id="btn-header-regenerate" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+          <span>✨ 別配色を生成</span>
+        </button>
+        <button id="btn-header-shuffle" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-gray-50 border border-gray-300 active:scale-95 text-gray-800 text-xs sm:text-sm font-semibold shadow-2xs transition cursor-pointer">
+          <span>🎲 今の5色で塗り替え</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メイン2カラムレイアウト -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左カラム：テーマ・5色パレット・追加提案色 (5カラム) -->
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+      
+      <!-- 1. 世界観テーマ選択カード -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-gray-900">1. 世界観テーマ（クリックで毎回ランダム生成）</h2>
+            <p class="text-[11px] text-gray-500">同じテーマを連打してもベース色やムードが大胆に変化します</p>
+          </div>
+          <span id="current-mood-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+            Y2Kレトロ
+          </span>
+        </div>
+        <div id="theme-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-1.5">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+
+      <!-- 2. メイン5色パレットカード -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-gray-900">2. メイン5色パレット</h2>
+            <p class="text-[11px] text-gray-500">色をクリックでブラシ選択 / 鍵アイコンで固定して再生成</p>
+          </div>
+          <button id="btn-regenerate-local" type="button" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+            ✨ 再抽選
+          </button>
+        </div>
+        <div id="main-palette-list" class="flex flex-col gap-1.5">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+
+      <!-- 3. 足せる色（自動調和5色）カード -->
+      <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-gray-900">3. 足せる相性の良い5色（自動計算）</h2>
+            <p class="text-[11px] text-gray-500">影・ハイライト・締め色など塗り分けにそのまま使えます</p>
+          </div>
+          <button id="btn-copy-all" type="button" class="text-xs font-bold text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+            📋 全10色コピー
+          </button>
+        </div>
+        <div id="suggested-colors-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <!-- JSで動的生成 -->
+        </div>
+
+        <!-- 選択中ブラシ表示バー -->
+        <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+          <span class="text-gray-500 font-medium">現在の塗りブラシ：</span>
+          <div class="flex items-center gap-2 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200">
+            <span id="active-brush-swatch" class="w-4 h-4 rounded-md border border-black/15 inline-block" style="background:#3B82F6"></span>
+            <span id="active-brush-label" class="font-bold text-gray-800 font-mono">メイン (#3B82F6)</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- 右カラム：マルチキャンバスプレビュー＆塗り絵シミュレーター (7カラム) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden flex flex-col h-full">
+        
+        <!-- 5キャンバス切り替えタブ -->
+        <div class="border-b border-gray-200 bg-gray-50/80 px-3 sm:px-4 pt-3 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          <div id="canvas-tabs" class="flex gap-1 shrink-0" role="tablist">
+            <button data-canvas="character" role="tab" aria-selected="true" class="canvas-tab px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x border-gray-200 bg-white text-indigo-600 -mb-px cursor-pointer transition">
+              👤 キャラ
+            </button>
+            <button data-canvas="city" role="tab" aria-selected="false" class="canvas-tab px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-t border-x border-transparent text-gray-500 hover:text-gray-800 cursor-pointer transition">
+              🏙️ 街並み
+            </button>
+            <button data-canvas="interior" role="tab" aria-selected="false" class="canvas-tab px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-t border-x border-transparent text-gray-500 hover:text-gray-800 cursor-pointer transition">
+              🛋️ 室内
+            </button>
+            <button data-canvas="nature" role="tab" aria-selected="false" class="canvas-tab px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-t border-x border-transparent text-gray-500 hover:text-gray-800 cursor-pointer transition">
+              🏔️ 自然・湿原
+            </button>
+            <button data-canvas="pattern" role="tab" aria-selected="false" class="canvas-tab px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-t border-x border-transparent text-gray-500 hover:text-gray-800 cursor-pointer transition">
+              💠 パターン
+            </button>
+          </div>
+        </div>
+
+        <!-- プレビュー共通操作エリア -->
+        <div class="p-4 sm:p-6 flex-1 flex flex-col items-center justify-between gap-4">
+          
+          <!-- 上部コントロールバー -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 bg-indigo-50/60 px-3.5 py-2.5 rounded-xl border border-indigo-100">
+            <span class="font-medium">💡 イラストのパーツを直接クリックしてブラシ色を塗れます</span>
+            <div class="flex items-center gap-2 ml-auto">
+              <!-- 肌色クイック選択（キャラ選択時のみ表示） -->
+              <div id="skin-tone-bar" class="flex items-center gap-1 pr-2 border-r border-indigo-200">
+                <span class="text-[11px] text-gray-500 font-semibold">肌:</span>
+                <button type="button" data-skin="#FFF0E5" class="skin-btn w-4 h-4 rounded-full border border-gray-300 cursor-pointer hover:scale-110 transition" style="background:#FFF0E5" title="色白"></button>
+                <button type="button" data-skin="#FCE0CD" class="skin-btn w-4 h-4 rounded-full border border-gray-300 cursor-pointer hover:scale-110 transition" style="background:#FCE0CD" title="標準"></button>
+                <button type="button" data-skin="#F3C6A5" class="skin-btn w-4 h-4 rounded-full border border-gray-300 cursor-pointer hover:scale-110 transition" style="background:#F3C6A5" title="健康肌"></button>
+                <button type="button" data-skin="#C88E68" class="skin-btn w-4 h-4 rounded-full border border-gray-300 cursor-pointer hover:scale-110 transition" style="background:#C88E68" title="褐色"></button>
+              </div>
+
+              <button id="btn-canvas-shuffle" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-50 shadow-2xs cursor-pointer transition">
+                🎲 今の5色で塗り替え
+              </button>
+              <button id="btn-download-png" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-2xs cursor-pointer transition">
+                💾 PNG保存
+              </button>
+            </div>
+          </div>
+
+          <!-- SVGイラスト表示コンテナ -->
+          <div class="relative w-full max-w-lg aspect-[5/5.2] rounded-2xl overflow-hidden border border-gray-200 shadow-inner flex items-center justify-center bg-gray-100">
+            
+            <!-- ============================================================ -->
+            <!-- 1. キャラクター SVG (character) -->
+            <!-- ============================================================ -->
+            <svg id="svg-character" viewBox="0 0 500 520" class="preview-svg w-full h-full select-none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="hair-sheen" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+                  <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+                </linearGradient>
+                <linearGradient id="outfit-shade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
+                </linearGradient>
+              </defs>
+
+              <!-- 背景 -->
+              <g class="char-part" data-canvas="character" data-part="bg" data-label="背景">
+                <rect x="0" y="0" width="500" height="520" fill="#E8F1F5" />
+                <circle cx="250" cy="245" r="195" fill="#FFFFFF" fill-opacity="0.35" pointer-events="none" data-ignore-fill="true" />
+                <circle cx="250" cy="245" r="175" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.7" pointer-events="none" data-ignore-fill="true" />
+              </g>
+
+              <!-- 後ろ髪 -->
+              <g class="char-part" data-canvas="character" data-part="hairBase" data-label="髪（ベース）">
+                <path d="M135,195 C105,260 95,365 118,455 C142,445 158,415 168,375 C172,410 175,445 185,470 L315,470 C325,445 328,410 332,375 C342,415 358,445 382,455 C405,365 395,260 365,195 C355,110 310,65 250,65 C190,65 145,110 135,195 Z" fill="#4A4E69" stroke="#22223B" stroke-width="3.5" stroke-linejoin="round"/>
+                <path d="M135,195 C105,260 95,365 118,455 C142,445 158,415 168,375 C172,410 175,445 185,470 L315,470 C325,445 328,410 332,375 C342,415 358,445 382,455 C405,365 395,260 365,195 C355,110 310,65 250,65 C190,65 145,110 135,195 Z" fill="url(#hair-sheen)" pointer-events="none" data-ignore-fill="true"/>
+              </g>
+
+              <!-- インナー髪 -->
+              <g class="char-part" data-canvas="character" data-part="hairInner" data-label="インナー髪">
+                <path d="M150,250 C138,315 135,385 152,438 C166,412 174,370 180,325 Z" fill="#FF499E" stroke="#22223B" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M350,250 C362,315 365,385 348,438 C334,412 326,370 320,325 Z" fill="#FF499E" stroke="#22223B" stroke-width="2.5" stroke-linejoin="round"/>
+              </g>
+
+              <!-- 肌 -->
+              <g class="char-part" data-canvas="character" data-part="skin" data-label="肌">
+                <path d="M222,290 L222,345 C222,365 278,365 278,345 L278,290 Z" fill="#FCE0CD" stroke="#22223B" stroke-width="3.2"/>
+                <path d="M224,295 C235,315 265,315 276,295 L276,310 C262,324 238,324 224,310 Z" fill="#000000" fill-opacity="0.1" pointer-events="none" data-ignore-fill="true"/>
+                <path d="M168,190 C168,258 202,305 250,305 C298,305 332,258 332,190 C332,130 296,100 250,100 C204,100 168,130 168,190 Z" fill="#FCE0CD" stroke="#22223B" stroke-width="3.5"/>
+                <path d="M169,205 C156,205 154,232 169,236" fill="#FCE0CD" stroke="#22223B" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M331,205 C344,205 346,232 331,236" fill="#FCE0CD" stroke="#22223B" stroke-width="3.2" stroke-linecap="round"/>
+              </g>
+
+              <!-- 表情（固定ライン） -->
+              <g pointer-events="none">
+                <ellipse cx="195" cy="242" rx="14" ry="7" fill="#FF758F" opacity="0.32"/>
+                <ellipse cx="305" cy="242" rx="14" ry="7" fill="#FF758F" opacity="0.32"/>
+                <path d="M248,236 L251,242" stroke="#8D5B4C" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M238,264 Q250,273 262,264" fill="none" stroke="#8D5B4C" stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M188,186 Q206,178 224,185" fill="none" stroke="#22223B" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M276,185 Q294,178 312,186" fill="none" stroke="#22223B" stroke-width="2.6" stroke-linecap="round"/>
+              </g>
+
+              <!-- 瞳 -->
+              <g class="char-part" data-canvas="character" data-part="eyes" data-label="瞳">
+                <ellipse cx="207" cy="214" rx="20" ry="22" fill="#FFFFFF" stroke="#22223B" stroke-width="2.5" data-ignore-fill="true"/>
+                <ellipse cx="208" cy="215" rx="14" ry="17" fill="#3A86FF" stroke="#22223B" stroke-width="2"/>
+                <ellipse cx="208" cy="215" rx="6.5" ry="8.5" fill="#1D1E2C" pointer-events="none" data-ignore-fill="true"/>
+                <circle cx="202" cy="207" r="4.5" fill="#FFFFFF" pointer-events="none" data-ignore-fill="true"/>
+                <circle cx="214" cy="222" r="2.2" fill="#FFFFFF" pointer-events="none" data-ignore-fill="true"/>
+                <path d="M183,206 C192,191 218,190 228,205" fill="none" stroke="#22223B" stroke-width="4.5" stroke-linecap="round" pointer-events="none" data-ignore-fill="true"/>
+
+                <ellipse cx="293" cy="214" rx="20" ry="22" fill="#FFFFFF" stroke="#22223B" stroke-width="2.5" data-ignore-fill="true"/>
+                <ellipse cx="292" cy="215" rx="14" ry="17" fill="#3A86FF" stroke="#22223B" stroke-width="2"/>
+                <ellipse cx="292" cy="215" rx="6.5" ry="8.5" fill="#1D1E2C" pointer-events="none" data-ignore-fill="true"/>
+                <circle cx="286" cy="207" r="4.5" fill="#FFFFFF" pointer-events="none" data-ignore-fill="true"/>
+                <circle cx="298" cy="222" r="2.2" fill="#FFFFFF" pointer-events="none" data-ignore-fill="true"/>
+                <path d="M272,205 C282,190 308,191 317,206" fill="none" stroke="#22223B" stroke-width="4.5" stroke-linecap="round" pointer-events="none" data-ignore-fill="true"/>
+              </g>
+
+              <!-- 衣装メイン -->
+              <g class="char-part" data-canvas="character" data-part="outfitMain" data-label="衣装メイン">
+                <path d="M132,365 C148,338 188,328 222,328 L278,328 C312,328 352,338 368,365 L395,520 L105,520 Z" fill="#8338EC" stroke="#22223B" stroke-width="3.5" stroke-linejoin="round"/>
+                <path d="M168,355 L145,520 M332,355 L355,520" stroke="#22223B" stroke-width="2.8" fill="none" pointer-events="none" data-ignore-fill="true"/>
+                <path d="M132,365 C148,338 188,328 222,328 L278,328 C312,328 352,338 368,365 L395,520 L105,520 Z" fill="url(#outfit-shade)" pointer-events="none" data-ignore-fill="true"/>
+              </g>
+
+              <!-- 衣装サブ・襟 -->
+              <g class="char-part" data-canvas="character" data-part="outfitSub" data-label="衣装サブ・襟">
+                <path d="M175,332 L250,408 L325,332 C305,325 288,323 278,323 L250,368 L222,323 C212,323 195,325 175,332 Z" fill="#FFFFFF" stroke="#22223B" stroke-width="3.2" stroke-linejoin="round"/>
+                <path d="M188,334 L250,394 L312,334" fill="none" stroke="#22223B" stroke-width="1.8" opacity="0.45" pointer-events="none" data-ignore-fill="true"/>
+                <rect x="172" y="468" width="156" height="52" rx="6" fill="#FFFFFF" stroke="#22223B" stroke-width="3.2"/>
+              </g>
+
+              <!-- リボン・装飾 -->
+              <g class="char-part" data-canvas="character" data-part="accessories" data-label="リボン・装飾">
+                <path d="M250,382 L212,364 C204,375 204,395 212,406 Z" fill="#FFBE0B" stroke="#22223B" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M250,382 L288,364 C296,375 296,395 288,406 Z" fill="#FFBE0B" stroke="#22223B" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M242,392 L222,446 L238,438 L248,396 Z" fill="#FFBE0B" stroke="#22223B" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M258,392 L278,446 L262,438 L252,396 Z" fill="#FFBE0B" stroke="#22223B" stroke-width="2.8" stroke-linejoin="round"/>
+                <rect x="240" y="373" width="20" height="20" rx="6" fill="#FFBE0B" stroke="#22223B" stroke-width="3"/>
+                <g transform="translate(158, 128) rotate(-18)">
+                  <polygon points="0,-18 5,-6 18,-6 8,3 11,16 0,8 -11,16 -8,3 -18,-6 -5,-6" fill="#FFBE0B" stroke="#22223B" stroke-width="2.8" stroke-linejoin="round"/>
+                </g>
+                <g transform="translate(342, 128) rotate(18)">
+                  <circle cx="0" cy="0" r="12" fill="#FFBE0B" stroke="#22223B" stroke-width="2.8"/>
+                  <circle cx="0" cy="0" r="5" fill="#FFFFFF" pointer-events="none" data-ignore-fill="true"/>
+                </g>
+              </g>
+
+              <!-- 前髪 -->
+              <g class="char-part" data-canvas="character" data-part="hairBase" data-label="髪（ベース）">
+                <path d="M148,175 C152,105 198,70 250,70 C302,70 348,105 352,175 C354,225 346,285 334,335 C325,295 325,245 322,195 C312,172 302,155 294,142 C292,165 286,185 276,198 C272,176 266,156 258,140 C254,166 246,186 236,200 C232,178 226,156 218,140 C210,160 200,180 186,196 C182,245 180,295 166,335 C154,285 146,225 148,175 Z" fill="#4A4E69" stroke="#22223B" stroke-width="3.5" stroke-linejoin="round"/>
+                <path d="M185,122 Q250,106 315,122" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.45" pointer-events="none" data-ignore-fill="true"/>
+              </g>
+            </svg>
+
+            <!-- ============================================================ -->
+            <!-- 2. 街並み SVG (city) -->
+            <!-- ============================================================ -->
+            <svg id="svg-city" viewBox="0 0 500 520" class="preview-svg hidden w-full h-full select-none" xmlns="http://www.w3.org/2000/svg">
+              <g class="char-part" data-canvas="city" data-part="sky" data-label="空">
+                <rect x="0" y="0" width="500" height="410" fill="#D8E2DC" />
+              </g>
+              <g class="char-part" data-canvas="city" data-part="celestial" data-label="月・雲">
+                <circle cx="385" cy="95" r="36" fill="#FACC15" stroke="#22223B" stroke-width="3" />
+                <path d="M60,115 Q75,90 105,98 Q125,75 155,95 Q180,98 185,120 Q185,138 160,138 L68,138 Q48,135 60,115 Z" fill="#FFFFFF" stroke="#22223B" stroke-width="2.8" />
+                <path d="M295,155 Q310,138 335,145 Q350,130 370,145 Q390,148 390,165 L300,165 Q285,165 295,155 Z" fill="#FFFFFF" stroke="#22223B" stroke-width="2.5" />
+              </g>
+              <g class="char-part" data-canvas="city" data-part="distantBuildings" data-label="遠景の街並み">
+                <path d="M0,250 L45,215 L95,245 L95,390 L0,390 Z" fill="#94A3B8" stroke="#22223B" stroke-width="3" stroke-linejoin="round" />
+                <path d="M390,235 L445,195 L500,235 L500,390 L390,390 Z" fill="#94A3B8" stroke="#22223B" stroke-width="3" stroke-linejoin="round" />
+              </g>
+              <g class="char-part" data-canvas="city" data-part="roofs" data-label="屋根・尖塔">
+                <polygon points="250,48 195,145 305,145" fill="#E11D48" stroke="#22223B" stroke-width="3.2" stroke-linejoin="round" />
+                <line x1="250" y1="22" x2="250" y2="48" stroke="#22223B" stroke-width="3.5" stroke-linecap="round" />
+                <polygon points="115,185 30,265 200,265" fill="#E11D48" stroke="#22223B" stroke-width="3.2" stroke-linejoin="round" />
+                <polygon points="385,195 300,275 470,275" fill="#E11D48" stroke="#22223B" stroke-width="3.2" stroke-linejoin="round" />
+              </g>
+              <g class="char-part" data-canvas="city" data-part="walls" data-label="建物の壁">
+                <rect x="202" y="145" width="96" height="255" fill="#F8FAFC" stroke="#22223B" stroke-width="3.2" />
+                <rect x="42" y="265" width="150" height="135" fill="#F8FAFC" stroke="#22223B" stroke-width="3.2" />
+                <rect x="308" y="275" width="150" height="125" fill="#F8FAFC" stroke="#22223B" stroke-width="3.2" />
+              </g>
+              <g class="char-part" data-canvas="city" data-part="windows" data-label="時計盤・窓・扉">
+                <circle cx="250" cy="195" r="28" fill="#FEF08A" stroke="#22223B" stroke-width="3" />
+                <path d="M250,178 L250,195 L263,195" fill="none" stroke="#22223B" stroke-width="2.8" stroke-linecap="round" data-ignore-fill="true" />
+                <path d="M234,275 A16,16 0 0,1 266,275 L266,315 L234,315 Z" fill="#FEF08A" stroke="#22223B" stroke-width="2.8" />
+                <rect x="68" y="295" width="32" height="38" rx="4" fill="#FEF08A" stroke="#22223B" stroke-width="2.6" />
+                <rect x="135" y="295" width="32" height="38" rx="4" fill="#FEF08A" stroke="#22223B" stroke-width="2.6" />
+                <path d="M98,400 L98,355 A18,18 0 0,1 134,355 L134,400 Z" fill="#92400E" stroke="#22223B" stroke-width="2.8" />
+                <rect x="332" y="302" width="32" height="36" rx="4" fill="#FEF08A" stroke="#22223B" stroke-width="2.6" />
+                <rect x="398" y="302" width="32" height="36" rx="4" fill="#FEF08A" stroke="#22223B" stroke-width="2.6" />
+                <rect x="366" y="352" width="34" height="48" fill="#92400E" stroke="#22223B" stroke-width="2.8" />
+              </g>
+              <g class="char-part" data-canvas="city" data-part="road" data-label="石畳の道">
+                <rect x="0" y="400" width="500" height="120" fill="#64748B" stroke="#22223B" stroke-width="3.2" />
+                <g stroke="#22223B" stroke-width="2" opacity="0.35" pointer-events="none" data-ignore-fill="true">
+                  <line x1="0" y1="430" x2="500" y2="430" />
+                  <line x1="0" y1="465" x2="500" y2="465" />
+                  <line x1="0" y1="498" x2="500" y2="498" />
+                  <line x1="90" y1="400" x2="60" y2="430" />
+                  <line x1="210" y1="400" x2="195" y2="430" />
+                  <line x1="330" y1="400" x2="345" y2="430" />
+                  <line x1="440" y1="400" x2="465" y2="430" />
+                  <line x1="140" y1="430" x2="120" y2="465" />
+                  <line x1="270" y1="430" x2="270" y2="465" />
+                  <line x1="400" y1="430" x2="420" y2="465" />
+                </g>
+              </g>
+              <g class="char-part" data-canvas="city" data-part="lamps" data-label="街灯・ランプ">
+                <line x1="185" y1="315" x2="185" y2="422" stroke="#22223B" stroke-width="4.5" stroke-linecap="round" />
+                <polygon points="173,292 197,292 192,315 178,315" fill="#FACC15" stroke="#22223B" stroke-width="2.6" />
+                <line x1="315" y1="315" x2="315" y2="422" stroke="#22223B" stroke-width="4.5" stroke-linecap="round" />
+                <polygon points="303,292 327,292 322,315 308,315" fill="#FACC15" stroke="#22223B" stroke-width="2.6" />
+              </g>
+            </svg>
+
+            <!-- ============================================================ -->
+            <!-- 3. 室内 SVG (interior) -->
+            <!-- ============================================================ -->
+            <svg id="svg-interior" viewBox="0 0 500 520" class="preview-svg hidden w-full h-full select-none" xmlns="http://www.w3.org/2000/svg">
+              <g class="char-part" data-canvas="interior" data-part="wallpaper" data-label="壁紙">
+                <rect x="0" y="0" width="500" height="390" fill="#F3E8EE" />
+                <rect x="0" y="295" width="500" height="95" fill="#000000" fill-opacity="0.06" stroke="#22223B" stroke-width="2.5" pointer-events="none" data-ignore-fill="true" />
+              </g>
+              <g class="char-part" data-canvas="interior" data-part="floor" data-label="床・ラグ">
+                <rect x="0" y="390" width="500" height="130" fill="#D4A373" stroke="#22223B" stroke-width="3" />
+                <ellipse cx="250" cy="465" rx="205" ry="38" fill="#FFFFFF" fill-opacity="0.45" stroke="#22223B" stroke-width="2.5" pointer-events="none" data-ignore-fill="true" />
+              </g>
+              <g class="char-part" data-canvas="interior" data-part="windowView" data-label="窓の外の空">
+                <rect x="135" y="55" width="230" height="215" rx="8" fill="#BAE6FD" stroke="#22223B" stroke-width="3.5" />
+                <line x1="250" y1="55" x2="250" y2="270" stroke="#22223B" stroke-width="3.5" pointer-events="none" data-ignore-fill="true" />
+                <line x1="135" y1="162" x2="365" y2="162" stroke="#22223B" stroke-width="3.5" pointer-events="none" data-ignore-fill="true" />
+              </g>
+              <g class="char-part" data-canvas="interior" data-part="curtains" data-label="カーテン">
+                <line x1="100" y1="45" x2="400" y2="45" stroke="#22223B" stroke-width="5" stroke-linecap="round" pointer-events="none" data-ignore-fill="true" />
+                <path d="M115,48 L175,48 Q165,155 135,285 L105,285 Q118,165 115,48 Z" fill="#F43F5E" stroke="#22223B" stroke-width="3" stroke-linejoin="round" />
+                <path d="M385,48 L325,48 Q335,155 365,285 L395,285 Q382,165 385,48 Z" fill="#F43F5E" stroke="#22223B" stroke-width="3" stroke-linejoin="round" />
+              </g>
+              <g class="char-part" data-canvas="interior" data-part="sofa" data-label="ソファ">
+                <rect x="85" y="255" width="330" height="105" rx="24" fill="#6366F1" stroke="#22223B" stroke-width="3.2" />
+                <rect x="65" y="305" width="42" height="95" rx="16" fill="#6366F1" stroke="#22223B" stroke-width="3.2" />
+                <rect x="393" y="305" width="42" height="95" rx="16" fill="#6366F1" stroke="#22223B" stroke-width="3.2" />
+                <rect x="102" y="335" width="296" height="65" rx="14" fill="#6366F1" stroke="#22223B" stroke-width="3.2" />
+              </g>
+              <g class="char-part" data-canvas="interior" data-part="decor" data-label="クッション・植物">
+                <rect x="115" y="282" width="52" height="52" rx="12" transform="rotate(-10 141 308)" fill="#FACC15" stroke="#22223B" stroke-width="2.8" />
+                <rect x="332" y="282" width="52" height="52" rx="12" transform="rotate(10 358 308)" fill="#FACC15" stroke="#22223B" stroke-width="2.8" />
+                <path d="M448,345 Q425,295 445,260 Q462,295 452,345 Z" fill="#10B981" stroke="#22223B" stroke-width="2.6" />
+                <path d="M454,345 Q475,305 488,280 Q478,318 456,345 Z" fill="#10B981" stroke="#22223B" stroke-width="2.6" />
+              </g>
+              <g class="char-part" data-canvas="interior" data-part="table" data-label="テーブル・ティーセット">
+                <polygon points="432,345 472,345 466,395 438,395" fill="#EA580C" stroke="#22223B" stroke-width="2.8" />
+                <rect x="165" y="412" width="170" height="18" rx="6" fill="#92400E" stroke="#22223B" stroke-width="3" />
+                <line x1="185" y1="430" x2="178" y2="482" stroke="#22223B" stroke-width="4.5" stroke-linecap="round" />
+                <line x1="315" y1="430" x2="322" y2="482" stroke="#22223B" stroke-width="4.5" stroke-linecap="round" />
+                <circle cx="225" cy="396" r="16" fill="#FFFFFF" stroke="#22223B" stroke-width="2.6" />
+                <path d="M268,394 L292,394 L288,412 L272,412 Z" fill="#FFFFFF" stroke="#22223B" stroke-width="2.6" />
+              </g>
+            </svg>
+
+            <!-- ============================================================ -->
+            <!-- 4. 自然背景 SVG (nature) -->
+            <!-- ============================================================ -->
+            <svg id="svg-nature" viewBox="0 0 500 520" class="preview-svg hidden w-full h-full select-none" xmlns="http://www.w3.org/2000/svg">
+              <g class="char-part" data-canvas="nature" data-part="sky" data-label="空">
+                <rect x="0" y="0" width="500" height="310" fill="#E0F2FE" />
+                <circle cx="375" cy="88" r="32" fill="#FFFFFF" fill-opacity="0.65" pointer-events="none" data-ignore-fill="true" />
+              </g>
+              <g class="char-part" data-canvas="nature" data-part="mountains" data-label="遠くの山並み">
+                <path d="M0,255 L110,125 L215,235 L325,105 L445,230 L500,185 L500,310 L0,310 Z" fill="#6366F1" stroke="#22223B" stroke-width="3.2" stroke-linejoin="round" />
+                <polygon points="110,125 84,156 104,152 116,162 136,152" fill="#FFFFFF" fill-opacity="0.7" pointer-events="none" data-ignore-fill="true" />
+                <polygon points="325,105 294,142 318,136 332,148 354,136" fill="#FFFFFF" fill-opacity="0.7" pointer-events="none" data-ignore-fill="true" />
+              </g>
+              <g class="char-part" data-canvas="nature" data-part="hills" data-label="中景の丘・森林">
+                <path d="M0,275 Q140,225 275,278 Q390,235 500,270 L500,340 L0,340 Z" fill="#10B981" stroke="#22223B" stroke-width="3.2" />
+              </g>
+              <g class="char-part" data-canvas="nature" data-part="water" data-label="湿原の水面・池">
+                <rect x="0" y="330" width="500" height="190" fill="#38BDF8" stroke="#22223B" stroke-width="3" />
+                <g stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.6" pointer-events="none" data-ignore-fill="true">
+                  <line x1="160" y1="375" x2="245" y2="375" />
+                  <line x1="210" y1="415" x2="335" y2="415" />
+                  <line x1="130" y1="455" x2="230" y2="455" />
+                </g>
+              </g>
+              <g class="char-part" data-canvas="nature" data-part="grass" data-label="湿原の草むら">
+                <path d="M0,315 Q135,325 185,375 Q120,405 0,415 Z" fill="#84CC16" stroke="#22223B" stroke-width="3" />
+                <path d="M500,310 Q365,330 315,385 Q385,415 500,425 Z" fill="#84CC16" stroke="#22223B" stroke-width="3" />
+                <path d="M0,445 Q160,418 280,458 Q395,425 500,450 L500,520 L0,520 Z" fill="#84CC16" stroke="#22223B" stroke-width="3.2" />
+              </g>
+              <g class="char-part" data-canvas="nature" data-part="flowers" data-label="湿原の花々">
+                <circle cx="75" cy="472" r="10" fill="#FACC15" stroke="#22223B" stroke-width="2.5" />
+                <circle cx="135" cy="488" r="12" fill="#FACC15" stroke="#22223B" stroke-width="2.5" />
+                <circle cx="215" cy="476" r="9" fill="#FACC15" stroke="#22223B" stroke-width="2.5" />
+                <circle cx="345" cy="482" r="12" fill="#FACC15" stroke="#22223B" stroke-width="2.5" />
+                <circle cx="425" cy="468" r="10" fill="#FACC15" stroke="#22223B" stroke-width="2.5" />
+                <circle cx="95" cy="362" r="8" fill="#FACC15" stroke="#22223B" stroke-width="2.2" />
+                <circle cx="405" cy="368" r="8" fill="#FACC15" stroke="#22223B" stroke-width="2.2" />
+              </g>
+            </svg>
+
+            <!-- ============================================================ -->
+            <!-- 5. パターン SVG (pattern) -->
+            <!-- ============================================================ -->
+            <svg id="svg-pattern" viewBox="0 0 500 520" class="preview-svg hidden w-full h-full select-none" xmlns="http://www.w3.org/2000/svg">
+              <g class="char-part" data-canvas="pattern" data-part="bg" data-label="ベース背景">
+                <rect x="0" y="0" width="500" height="520" fill="#FAF5FF" />
+              </g>
+              <g class="char-part" data-canvas="pattern" data-part="frame" data-label="装飾フレーム枠">
+                <rect x="24" y="24" width="452" height="472" rx="28" fill="none" stroke="#6366F1" stroke-width="18" />
+                <rect x="24" y="24" width="452" height="472" rx="28" fill="none" stroke="#22223B" stroke-width="3" pointer-events="none" data-ignore-fill="true" />
+              </g>
+              <g class="char-part" data-canvas="pattern" data-part="geometric" data-label="幾何学メダリオン">
+                <polygon points="250,65 425,260 250,455 75,260" fill="#E0E7FF" stroke="#22223B" stroke-width="3.2" stroke-linejoin="round" />
+                <circle cx="250" cy="260" r="128" fill="#FFFFFF" stroke="#22223B" stroke-width="3.2" />
+              </g>
+              <g class="char-part" data-canvas="pattern" data-part="leaves" data-label="ボタニカル葉">
+                <path d="M72,72 Q125,68 135,135 Q68,125 72,72 Z" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+                <path d="M428,72 Q375,68 365,135 Q432,125 428,72 Z" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+                <path d="M72,448 Q125,452 135,385 Q68,395 72,448 Z" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+                <path d="M428,448 Q375,452 365,385 Q432,395 428,448 Z" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+                <ellipse cx="250" cy="175" rx="22" ry="42" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+                <ellipse cx="250" cy="345" rx="22" ry="42" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+                <ellipse cx="165" cy="260" rx="42" ry="22" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+                <ellipse cx="335" cy="260" rx="42" ry="22" fill="#10B981" stroke="#22223B" stroke-width="2.8" />
+              </g>
+              <g class="char-part" data-canvas="pattern" data-part="petals" data-label="花びら">
+                <ellipse cx="215" cy="225" rx="28" ry="28" fill="#F43F5E" stroke="#22223B" stroke-width="2.8" />
+                <ellipse cx="285" cy="225" rx="28" ry="28" fill="#F43F5E" stroke="#22223B" stroke-width="2.8" />
+                <ellipse cx="215" cy="295" rx="28" ry="28" fill="#F43F5E" stroke="#22223B" stroke-width="2.8" />
+                <ellipse cx="285" cy="295" rx="28" ry="28" fill="#F43F5E" stroke="#22223B" stroke-width="2.8" />
+              </g>
+              <g class="char-part" data-canvas="pattern" data-part="centerGem" data-label="中央アクセント">
+                <circle cx="250" cy="260" r="34" fill="#FACC15" stroke="#22223B" stroke-width="3" />
+                <polygon points="250,236 257,253 274,260 257,267 250,284 243,267 226,260 243,253" fill="#FFFFFF" stroke="#22223B" stroke-width="2.4" />
+              </g>
+            </svg>
+
+            <!-- パーツ名ホバーバッジ -->
+            <div id="hover-part-badge" class="hidden absolute bottom-3 left-3 bg-gray-900/85 text-white text-xs font-semibold px-3 py-1.5 rounded-lg pointer-events-none">
+              パーツ名
+            </div>
+          </div>
+
+          <!-- パーツ別クイックボタン一覧 -->
+          <div class="w-full">
+            <p class="text-[11px] font-semibold text-gray-500 mb-1.5">パーツボタンをタップして直接塗ることもできます：</p>
+            <div id="part-buttons-bar" class="flex flex-wrap gap-1.5">
+              <!-- JSで動的生成 -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 色彩変換ヘルパー (HSL / RGB / HEX)
+    // =========================================================================
+    function hexToRgb(hex) {
+      const clean = (hex || '#FFFFFF').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return '#' + [clamp(r), clamp(g), clamp(b)]
+        .map(v => v.toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return { h: h * 360, s: s * 100, l: l * 100 };
+    }
+
+    function hslToHex(h, s, l) {
+      h = ((h % 360) + 360) % 360 / 360;
+      s = Math.max(0, Math.min(100, s)) / 100;
+      l = Math.max(0, Math.min(100, l)) / 100;
+      let r, g, b;
+      if (s === 0) {
+        r = g = b = l;
+      } else {
+        const hue2rgb = (p, q, t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1 / 3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1 / 3);
+      }
+      return rgbToHex(r * 255, g * 255, b * 255);
+    }
+
+    const randRange = (min, max) => min + Math.random() * (max - min);
+    const randPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    // =========================================================================
+    // 2. 固定観念にとらわれないテーマ別ランダム配色エンジン (全13テーマ)
+    // =========================================================================
+    const THEME_GENERATORS = [
+      {
+        id: 'y2k',
+        name: 'Y2Kレトロ',
+        desc: 'サイバー＆ギャルポップ',
+        previewDots: ['#E8ECF8', '#3B82F6', '#FF499E'],
+        generate() {
+          const baseHue = randRange(0, 360);
+          const archetypes = [
+            // 1. クールシルバー＆サイバーブルー/ネオン
+            () => ({
+              mood: 'Y2K・サイバーシルバー',
+              colors: [
+                hslToHex(baseHue, 18, 92),
+                hslToHex(baseHue, 85, 52),
+                hslToHex(baseHue + 145, 92, 58),
+                hslToHex(baseHue + 220, 88, 56),
+                hslToHex(baseHue + 70, 95, 55)
+              ]
+            }),
+            // 2. ダークギャル＆ハイコントラスト
+            () => ({
+              mood: 'Y2K・ダークギャル',
+              colors: [
+                hslToHex(baseHue, 25, 16),
+                hslToHex(baseHue + 20, 90, 60),
+                hslToHex(baseHue + 160, 95, 55),
+                hslToHex(baseHue, 15, 92),
+                hslToHex(baseHue + 280, 88, 62)
+              ]
+            }),
+            // 3. ミレニアム・ポップグラデ
+            () => ({
+              mood: 'Y2K・ミレニアムポップ',
+              colors: [
+                hslToHex(baseHue, 35, 94),
+                hslToHex(baseHue + 180, 82, 54),
+                hslToHex(baseHue + 40, 94, 56),
+                hslToHex(baseHue + 290, 85, 60),
+                hslToHex(baseHue + 110, 85, 48)
+              ]
+            })
+          ];
+          return randPick(archetypes)();
+        }
+      },
+      {
+        id: 'neon',
+        name: 'ネオン',
+        desc: '暗闇に映える高彩度発光色',
+        previewDots: ['#161829', '#06B6D4', '#FF2A85'],
+        generate() {
+          const h = randRange(0, 360);
+          const darkBase = Math.random() > 0.25;
+          return {
+            mood: darkBase ? 'ネオン・ナイトシティ' : 'ネオン・アシッドポップ',
+            colors: [
+              darkBase ? hslToHex(h, 32, randRange(10, 17)) : hslToHex(h, 25, 93),
+              hslToHex(h, 98, 54),
+              hslToHex(h + 135, 98, 54),
+              hslToHex(h + 245, 96, 58),
+              hslToHex(h + 65, 98, 52)
+            ]
+          };
+        }
+      },
+      {
+        id: 'pop',
+        name: 'ポップ',
+        desc: '元気でカラフルな王道コミック調',
+        previewDots: ['#FFFBEB', '#0EA5E9', '#EF4444'],
+        generate() {
+          const h = randRange(0, 360);
+          const isYellowBase = Math.random() > 0.65;
+          return {
+            mood: isYellowBase ? 'ポップ・ビタミンカラー' : 'ポップ・トイボックス',
+            colors: [
+              isYellowBase ? hslToHex(48, 92, 88) : hslToHex(h, 25, 96),
+              hslToHex(h, 88, 52),
+              hslToHex(h + 120, 85, 50),
+              hslToHex(h + 240, 88, 54),
+              hslToHex(h + 45, 95, 52)
+            ]
+          };
+        }
+      },
+      {
+        id: 'pastel',
+        name: 'パステル',
+        desc: 'ふんわり優しいソフトトーン',
+        previewDots: ['#F8FAFC', '#C4B5FD', '#99F6E4'],
+        generate() {
+          const h = randRange(0, 360);
+          return {
+            mood: 'パステル・エアリー',
+            colors: [
+              hslToHex(h, 30, 96),
+              hslToHex(h, 68, 76),
+              hslToHex(h + 110, 65, 76),
+              hslToHex(h + 215, 70, 77),
+              hslToHex(h + 45, 75, 78)
+            ]
+          };
+        }
+      },
+      {
+        id: 'kawaii',
+        name: 'Kawaii',
+        desc: '固定観念なし！黒地雷〜ゆめかわまで',
+        previewDots: ['#1F1B24', '#FF85C0', '#B37FEB'],
+        generate() {
+          const h = randRange(0, 360);
+          const archetypes = [
+            // 1. 黒ベース×紫・ピンクの地雷/量産型Kawaii
+            () => {
+              const accentH = randPick([275, 325, 345, 255]); // 紫・ローズ・深紅・青紫
+              return {
+                mood: 'Kawaii・ダーク量産/地雷系',
+                colors: [
+                  hslToHex(accentH, 18, 13),
+                  hslToHex(accentH, 78, 65),
+                  hslToHex(accentH + 35, 85, 76),
+                  '#F9FAFB',
+                  hslToHex(accentH - 25, 65, 45)
+                ]
+              };
+            },
+            // 2. 紫・バイオレット主役のデビル/ゴスKawaii
+            () => ({
+              mood: 'Kawaii・小悪魔バイオレット',
+              colors: [
+                hslToHex(270, 35, 92),
+                hslToHex(272, 75, 48),
+                hslToHex(330, 88, 66),
+                hslToHex(265, 30, 18),
+                hslToHex(185, 80, 68)
+              ]
+            }),
+            // 3. ミント＆レモンイエローのレトロKawaii
+            () => ({
+              mood: 'Kawaii・ミント＆シトラス',
+              colors: [
+                hslToHex(155, 42, 94),
+                hslToHex(162, 72, 56),
+                hslToHex(48, 95, 66),
+                hslToHex(340, 85, 70),
+                hslToHex(205, 78, 66)
+              ]
+            }),
+            // 4. ラベンダー＆ピーチのゆめかわKawaii
+            () => ({
+              mood: 'Kawaii・ゆめかわドリーム',
+              colors: [
+                hslToHex(h, 45, 95),
+                hslToHex(h, 78, 74),
+                hslToHex(h + 85, 75, 74),
+                hslToHex(h + 190, 78, 72),
+                hslToHex(h + 310, 82, 75)
+              ]
+            }),
+            // 5. ピュアホワイト×高彩度原宿ポップKawaii
+            () => ({
+              mood: 'Kawaii・原宿キャンディ',
+              colors: [
+                '#FFFDF9',
+                hslToHex(h, 90, 60),
+                hslToHex(h + 140, 85, 56),
+                hslToHex(h + 230, 88, 62),
+                hslToHex(h + 50, 95, 58)
+              ]
+            })
+          ];
+          return randPick(archetypes)();
+        }
+      },
+      {
+        id: 'girly',
+        name: 'ガーリー',
+        desc: '甘くて上品なドール＆カフェ風',
+        previewDots: ['#FDF6F6', '#7C5852', '#F4ACB7'],
+        generate() {
+          const h = randPick([345, 12, 28, 320, 260]);
+          const cocoaDark = Math.random() > 0.5;
+          return {
+            mood: cocoaDark ? 'ガーリー・ショコラドール' : 'ガーリー・アンティークレース',
+            colors: [
+              hslToHex(h, 35, 95),
+              cocoaDark ? hslToHex(18, 34, 34) : hslToHex(h, 52, 58),
+              hslToHex(h, 68, 78),
+              hslToHex(h + 25, 58, 64),
+              hslToHex(35, 55, 84)
+            ]
+          };
+        }
+      },
+      {
+        id: 'elegant',
+        name: 'エレガント',
+        desc: '気品と豪華さのある王宮・ドレス風',
+        previewDots: ['#FAF8F5', '#1E3A8A', '#D4AF37'],
+        generate() {
+          const royalHues = [
+            { h: 222, name: 'ロイヤルサファイア' },
+            { h: 345, name: 'インペリアルルビー' },
+            { h: 158, name: 'エメラルドパレス' },
+            { h: 272, name: 'アメジストマジェスティ' },
+            { h: 210, name: 'チャコール＆シャンパン' }
+          ];
+          const chosen = randPick(royalHues);
+          const goldHex = hslToHex(43, 74, 52);
+          const darkMode = Math.random() > 0.65;
+          return {
+            mood: `エレガント・${chosen.name}`,
+            colors: [
+              darkMode ? hslToHex(chosen.h, 28, 15) : hslToHex(40, 32, 96),
+              hslToHex(chosen.h, chosen.h === 210 ? 18 : 66, 28),
+              hslToHex(chosen.h + 150, 58, 36),
+              goldHex,
+              hslToHex(chosen.h, 35, 65)
+            ]
+          };
+        }
+      },
+      {
+        id: 'gothic',
+        name: 'ゴシック',
+        desc: '黒ゴシック・白ゴシック・深紅・夜闇',
+        previewDots: ['#18181B', '#991B1B', '#D4AF37'],
+        generate() {
+          const archetypes = [
+            // 1. 王道漆黒ゴシック
+            () => {
+              const accH = randPick([350, 270, 215, 150]);
+              return {
+                mood: 'ゴシック・漆黒ノワール',
+                colors: [
+                  '#232129',
+                  '#121116',
+                  hslToHex(accH, 74, 36),
+                  hslToHex(43, 70, 52),
+                  '#9CA3AF'
+                ]
+              };
+            },
+            // 2. 純白×銀・アイシーブルーの白ゴシック
+            () => ({
+              mood: 'ゴシック・純白の白ゴシック',
+              colors: [
+                '#F8FAFC',
+                '#E2E8F0',
+                '#64748B',
+                hslToHex(randPick([215, 265, 345]), 45, 48),
+                '#1E293B'
+              ]
+            }),
+            // 3. ヴァンパイア・クリムゾンベース
+            () => ({
+              mood: 'ゴシック・深紅の薔薇',
+              colors: [
+                '#2A1218',
+                '#591322',
+                '#141216',
+                '#D4AF37',
+                '#E5E7EB'
+              ]
+            })
+          ];
+          return randPick(archetypes)();
+        }
+      },
+      {
+        id: 'wamodern',
+        name: '和モダン',
+        desc: '日本の伝統色×現代的コントラスト',
+        previewDots: ['#F7F4EB', '#1D3557', '#E63946'],
+        generate() {
+          const waPalettes = [
+            { mood: '和モダン・藍と朱', colors: ['#F7F4EB', '#1D3557', '#E63946', '#F4A261', '#2A9D8F'] },
+            { mood: '和モダン・漆黒と山吹', colors: ['#1C1B18', '#D97706', '#DC2626', '#F5F2EB', '#65A30D'] },
+            { mood: '和モダン・抹茶と紅梅', colors: ['#F4F3EA', '#3F6212', '#BE123C', '#D97706', '#1E293B'] },
+            { mood: '和モダン・藤紫と金茶', colors: ['#F6F3F9', '#5B21B6', '#C2410C', '#0F766E', '#EAB308'] },
+            { mood: '和モダン・浅葱と珊瑚', colors: ['#F2F7F6', '#0E7490', '#F43F5E', '#1E293B', '#FBBF24'] }
+          ];
+          return randPick(waPalettes);
+        }
+      },
+      {
+        id: 'taisho',
+        name: '大正ロマン',
+        desc: '和洋折衷のレトロハイカラ配色',
+        previewDots: ['#F5EFE6', '#5B2C6F', '#B03A2E'],
+        generate() {
+          const h = randPick([285, 352, 145, 210, 25]);
+          return {
+            mood: '大正ロマン・ハイカラ和洋',
+            colors: [
+              hslToHex(38, 38, 92),
+              hslToHex(h, 48, 32),
+              hslToHex(h + 145, 56, 42),
+              hslToHex(43, 76, 48),
+              hslToHex(h + 75, 28, 42)
+            ]
+          };
+        }
+      },
+      {
+        id: 'antique',
+        name: 'アンティーク',
+        desc: 'ヴィンテージ絵本・真鍮とセピア',
+        previewDots: ['#F4EFE6', '#6F4E37', '#C08081'],
+        generate() {
+          const h = randRange(15, 55);
+          return {
+            mood: 'アンティーク・古書と真鍮',
+            colors: [
+              hslToHex(38, 34, 91),
+              hslToHex(h, 36, 32),
+              hslToHex(randPick([350, 140, 200]), 32, 54),
+              hslToHex(44, 68, 44),
+              hslToHex(85, 18, 44)
+            ]
+          };
+        }
+      },
+      {
+        id: 'cyber',
+        name: 'サイバー・SF',
+        desc: '近未来の宇宙艦・電脳ホログラム',
+        previewDots: ['#0F172A', '#38BDF8', '#F43F5E'],
+        generate() {
+          const h = randPick([195, 215, 260, 165]);
+          const isLightLab = Math.random() > 0.7;
+          return {
+            mood: isLightLab ? 'サイバー・未来研究所' : 'サイバー・ディープスペース',
+            colors: [
+              isLightLab ? '#E2E8F0' : hslToHex(h, 45, 12),
+              hslToHex(h, 88, 52),
+              hslToHex(h + 150, 88, 56),
+              isLightLab ? '#334155' : '#CBD5E1',
+              hslToHex(h + 45, 92, 56)
+            ]
+          };
+        }
+      },
+      {
+        id: 'botanical',
+        name: 'ボタニカル',
+        desc: '森の緑・花々・大地のナチュラル調和',
+        previewDots: ['#F6F7F2', '#2D5A27', '#C86D51'],
+        generate() {
+          const leafH = randRange(95, 155);
+          const flowerH = randPick([15, 345, 45, 275]);
+          return {
+            mood: 'ボタニカル・森と草花',
+            colors: [
+              hslToHex(65, 24, 95),
+              hslToHex(leafH, 44, 30),
+              hslToHex(flowerH, 58, 54),
+              hslToHex(44, 72, 60),
+              hslToHex(leafH - 15, 35, 58)
+            ]
+          };
+        }
+      }
+    ];
+
+    const ROLE_LABELS = [
+      { role: 'ベース', hint: '背景・広い面' },
+      { role: 'メイン', hint: '主役パーツ' },
+      { role: 'サブ', hint: '準主役・構造' },
+      { role: 'アクセント1', hint: '強調・ポイント' },
+      { role: 'アクセント2', hint: '小物・差し色' }
+    ];
+
+    const CANVAS_PART_CONFIG = {
+      character: {
+        title: 'キャラクター',
+        parts: [
+          { key: 'hairBase', label: '髪（ベース）' },
+          { key: 'hairInner', label: 'インナー髪' },
+          { key: 'eyes', label: '瞳' },
+          { key: 'outfitMain', label: '衣装メイン' },
+          { key: 'outfitSub', label: '衣装サブ・襟' },
+          { key: 'accessories', label: 'リボン・装飾' },
+          { key: 'bg', label: '背景' }
+        ]
+      },
+      city: {
+        title: '街並み',
+        parts: [
+          { key: 'sky', label: '空' },
+          { key: 'celestial', label: '月・雲' },
+          { key: 'distantBuildings', label: '遠景の街並み' },
+          { key: 'roofs', label: '屋根・尖塔' },
+          { key: 'walls', label: '建物の壁' },
+          { key: 'windows', label: '時計盤・窓・扉' },
+          { key: 'road', label: '石畳の道' },
+          { key: 'lamps', label: '街灯・ランプ' }
+        ]
+      },
+      interior: {
+        title: '室内',
+        parts: [
+          { key: 'wallpaper', label: '壁紙' },
+          { key: 'floor', label: '床・ラグ' },
+          { key: 'windowView', label: '窓の外の空' },
+          { key: 'curtains', label: 'カーテン' },
+          { key: 'sofa', label: 'ソファ' },
+          { key: 'decor', label: 'クッション・植物' },
+          { key: 'table', label: 'テーブル・ティーセット' }
+        ]
+      },
+      nature: {
+        title: '自然・湿原',
+        parts: [
+          { key: 'sky', label: '空' },
+          { key: 'mountains', label: '遠くの山並み' },
+          { key: 'hills', label: '中景の丘・森林' },
+          { key: 'water', label: '湿原の水面・池' },
+          { key: 'grass', label: '湿原の草むら' },
+          { key: 'flowers', label: '湿原の花々' }
+        ]
+      },
+      pattern: {
+        title: 'パターン',
+        parts: [
+          { key: 'bg', label: 'ベース背景' },
+          { key: 'frame', label: '装飾フレーム枠' },
+          { key: 'geometric', label: '幾何学メダリオン' },
+          { key: 'leaves', label: 'ボタニカル葉' },
+          { key: 'petals', label: '花びら' },
+          { key: 'centerGem', label: '中央アクセント' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. アプリケーション状態管理
+    // =========================================================================
+    const state = {
+      currentThemeId: 'kawaii',
+      currentMoodName: 'Kawaii',
+      mainColors: ['#FFF0F6', '#FF85C0', '#B37FEB', '#5CDBD3', '#FFD666'],
+      locked: [false, false, false, false, false],
+      suggestedColors: [],
+      activeColor: '#FF85C0',
+      activeColorLabel: 'メイン',
+      activeCanvas: 'character',
+      canvasColors: {
+        character: { bg: '#FFF0F6', hairBase: '#FF85C0', hairInner: '#5CDBD3', eyes: '#B37FEB', skin: '#FCE0CD', outfitMain: '#B37FEB', outfitSub: '#FFFFFF', accessories: '#FFD666' },
+        city: { sky: '#FFF0F6', celestial: '#FFD666', distantBuildings: '#94A3B8', roofs: '#FF85C0', walls: '#FFFFFF', windows: '#FFD666', road: '#B37FEB', lamps: '#5CDBD3' },
+        interior: { wallpaper: '#FFF0F6', floor: '#D4A373', windowView: '#BAE6FD', curtains: '#FF85C0', sofa: '#B37FEB', decor: '#5CDBD3', table: '#FFD666' },
+        nature: { sky: '#FFF0F6', mountains: '#B37FEB', hills: '#5CDBD3', water: '#60A5FA', grass: '#84CC16', flowers: '#FFD666' },
+        pattern: { bg: '#FFF0F6', frame: '#B37FEB', geometric: '#FFFFFF', leaves: '#5CDBD3', petals: '#FF85C0', centerGem: '#FFD666' }
+      }
+    };
+
+    // =========================================================================
+    // 4. 相性の良い「足せる5色」自動計算
+    // =========================================================================
+    function computeSuggestedColors(colors) {
+      const mainHsl = rgbToHsl(...Object.values(hexToRgb(colors[1])));
+      const subHsl = rgbToHsl(...Object.values(hexToRgb(colors[2])));
+      const accHsl = rgbToHsl(...Object.values(hexToRgb(colors[3])));
+
+      const shadowHue = mainHsl.h > 180 ? mainHsl.h + 15 : mainHsl.h - 15;
+      const shadowHex = hslToHex(shadowHue, Math.min(85, mainHsl.s + 8), Math.max(16, mainHsl.l - 24));
+      const highlightHex = hslToHex(subHsl.h + 10, Math.max(20, subHsl.s - 15), Math.min(93, subHsl.l + 26));
+      const darkHex = hslToHex(mainHsl.h, Math.min(60, mainHsl.s * 0.7), 18);
+      const compHex = hslToHex(mainHsl.h + 165, Math.min(90, Math.max(55, accHsl.s)), Math.min(65, Math.max(45, accHsl.l)));
+      const avgHue = (mainHsl.h + subHsl.h) / 2;
+      const bridgeHex = hslToHex(avgHue, Math.max(14, (mainHsl.s + subHsl.s) * 0.25), 88);
+
+      return [
+        { name: 'なじませ影色', desc: '影・奥行き・立体感に', hex: shadowHex },
+        { name: '光・ハイライト', desc: '光・ツヤ・水面反射に', hex: highlightHex },
+        { name: '引き締めダーク', desc: '輪郭・暗部アクセント', hex: darkHex },
+        { name: '差し色・補色', desc: 'ワンポイントの装飾に', hex: compHex },
+        { name: '中間つなぎ色', desc: '白の代わりの柔らかい面', hex: bridgeHex }
+      ];
+    }
+
+    // =========================================================================
+    // 5. UIレンダリング＆ユーティリティ
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-message');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function copyTextToClipboard(text, label) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} をコピーしました`);
+      } catch (err) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function setActiveBrush(hex, label) {
+      state.activeColor = hex.toUpperCase();
+      state.activeColorLabel = label;
+      const swatch = document.getElementById('active-brush-swatch');
+      const text = document.getElementById('active-brush-label');
+      if (swatch) swatch.style.backgroundColor = state.activeColor;
+      if (text) text.textContent = `${label} (${state.activeColor})`;
+      renderPaletteList();
+      renderSuggestedList();
+    }
+
+    /**
+     * テーマから新しいランダム5色を生成して全体に反映
+     */
+    function generateThemePalette(themeId) {
+      const generator = THEME_GENERATORS.find(t => t.id === themeId) || THEME_GENERATORS[0];
+      state.currentThemeId = generator.id;
+
+      const generated = generator.generate();
+      state.currentMoodName = generated.mood;
+
+      generated.colors.forEach((hex, idx) => {
+        if (!state.locked[idx]) {
+          state.mainColors[idx] = hex.toUpperCase();
+        }
+      });
+
+      const moodBadge = document.getElementById('current-mood-badge');
+      if (moodBadge) moodBadge.textContent = state.currentMoodName;
+
+      state.suggestedColors = computeSuggestedColors(state.mainColors);
+      setActiveBrush(state.mainColors[1], ROLE_LABELS[1].role);
+      renderThemeGrid();
+      autoAssignAllCanvases(false);
+    }
+
+    function renderThemeGrid() {
+      const container = document.getElementById('theme-grid');
+      if (!container) return;
+      container.innerHTML = '';
+
+      THEME_GENERATORS.forEach(theme => {
+        const isSelected = theme.id === state.currentThemeId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `text-left p-2.5 rounded-xl border transition cursor-pointer flex flex-col gap-1 active:scale-95 ${
+          isSelected
+            ? 'border-indigo-500 bg-indigo-50/75 ring-1 ring-indigo-500 shadow-2xs'
+            : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+        }`;
+
+        const dotsHtml = theme.previewDots
+          .map(c => `<span class="w-3 h-3 rounded-full border border-black/15 inline-block" style="background:${c}"></span>`)
+          .join('');
+
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold ${isSelected ? 'text-indigo-900' : 'text-gray-800'}">${theme.name}</span>
+            <div class="flex items-center -space-x-1">${dotsHtml}</div>
+          </div>
+          <span class="text-[10px] text-gray-500 truncate">${theme.desc}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          generateThemePalette(theme.id);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderPaletteList() {
+      const container = document.getElementById('main-palette-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      state.mainColors.forEach((hex, idx) => {
+        const info = ROLE_LABELS[idx];
+        const isLocked = state.locked[idx];
+        const isActive = state.activeColor === hex.toUpperCase();
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-2 rounded-xl border transition ${
+          isActive ? 'border-indigo-500 bg-indigo-50/40' : 'border-gray-200 bg-white hover:bg-gray-50'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer select-slot">
+            <input type="color" value="${hex}" class="w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-gray-300" title="色を手動調整" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-gray-800">${info.role}</span>
+                <span class="text-[10px] text-gray-400 truncate">${info.hint}</span>
+              </div>
+              <span class="text-[11px] font-mono text-gray-600">${hex.toUpperCase()}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="btn-copy px-2 py-1 text-[11px] font-medium text-gray-500 hover:text-gray-800 rounded-lg hover:bg-gray-100 cursor-pointer" title="カラーコードをコピー">
+              📋
+            </button>
+            <button type="button" class="btn-lock px-2 py-1 text-xs rounded-lg cursor-pointer transition ${
+              isLocked ? 'bg-amber-100 text-amber-800 font-bold' : 'text-gray-400 hover:bg-gray-100'
+            }" title="色をロックして再抽選から除外">
+              ${isLocked ? '🔒' : '🔓'}
+            </button>
+          </div>
+        `;
+
+        const colorInput = row.querySelector('input[type="color"]');
+        colorInput.addEventListener('input', (e) => {
+          const newHex = e.target.value.toUpperCase();
+          state.mainColors[idx] = newHex;
+          state.suggestedColors = computeSuggestedColors(state.mainColors);
+          setActiveBrush(newHex, info.role);
+          autoAssignAllCanvases(false);
+        });
+
+        row.querySelector('.select-slot').addEventListener('click', (e) => {
+          if (e.target.tagName.toLowerCase() === 'input') return;
+          setActiveBrush(hex, info.role);
+        });
+
+        row.querySelector('.btn-copy').addEventListener('click', () => {
+          copyTextToClipboard(hex.toUpperCase(), `${info.role} (${hex.toUpperCase()})`);
+        });
+
+        row.querySelector('.btn-lock').addEventListener('click', () => {
+          state.locked[idx] = !state.locked[idx];
+          renderPaletteList();
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    function renderSuggestedList() {
+      const container = document.getElementById('suggested-colors-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      state.suggestedColors.forEach(item => {
+        const isActive = state.activeColor === item.hex.toUpperCase();
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+          isActive ? 'border-amber-500 bg-amber-50/70 ring-1 ring-amber-400' : 'border-gray-200 bg-white hover:bg-gray-50'
+        }`;
+
+        card.innerHTML = `
+          <span class="w-7 h-7 rounded-lg border border-black/15 shrink-0 shadow-2xs" style="background:${item.hex}"></span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-gray-800 truncate">${item.name}</div>
+            <div class="text-[10px] text-gray-500 truncate">${item.desc}</div>
+            <div class="text-[10px] font-mono text-gray-400">${item.hex}</div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          setActiveBrush(item.hex, item.name);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 6. マルチSVGキャンバス着せ替え＆自動配色ロジック
+    // =========================================================================
+    function applyColorsToSvg(canvasId) {
+      const svgEl = document.getElementById(`svg-${canvasId}`);
+      const colorMap = state.canvasColors[canvasId];
+      if (!svgEl || !colorMap) return;
+
+      svgEl.querySelectorAll('.char-part').forEach(group => {
+        const partKey = group.getAttribute('data-part');
+        const hex = colorMap[partKey];
+        if (!hex) return;
+
+        group.querySelectorAll('path, rect, circle, ellipse, polygon').forEach(shape => {
+          if (shape.getAttribute('data-ignore-fill') === 'true') return;
+          if (shape.getAttribute('fill') === 'none') {
+            shape.setAttribute('stroke', hex);
+          } else {
+            shape.setAttribute('fill', hex);
+          }
+        });
+      });
+
+      if (canvasId === state.activeCanvas) {
+        renderPartButtonsBar();
+      }
+    }
+
+    function assignColorsToSingleCanvas(canvasId, shuffle = false) {
+      const [c0, c1, c2, c3, c4] = state.mainColors;
+      const shadow = state.suggestedColors[0]?.hex || c1;
+      const highlight = state.suggestedColors[1]?.hex || '#FFFFFF';
+      const dark = state.suggestedColors[2]?.hex || '#1E293B';
+      const comp = state.suggestedColors[3]?.hex || c3;
+      const bridge = state.suggestedColors[4]?.hex || '#F8FAFC';
+
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const allAccents = [c1, c2, c3, c4, comp, highlight];
+      const lightBases = [c0, bridge, highlight];
+
+      if (!shuffle) {
+        if (canvasId === 'character') {
+          Object.assign(state.canvasColors.character, {
+            bg: c0,
+            hairBase: c1,
+            outfitMain: c2,
+            hairInner: c3,
+            eyes: c3,
+            accessories: c4,
+            outfitSub: bridge
+          });
+        } else if (canvasId === 'city') {
+          Object.assign(state.canvasColors.city, {
+            sky: c0,
+            celestial: c4,
+            distantBuildings: bridge,
+            roofs: c2,
+            walls: highlight,
+            windows: c4,
+            road: shadow,
+            lamps: c3
+          });
+        } else if (canvasId === 'interior') {
+          Object.assign(state.canvasColors.interior, {
+            wallpaper: c0,
+            floor: shadow,
+            windowView: highlight,
+            curtains: c2,
+            sofa: c1,
+            decor: c3,
+            table: bridge
+          });
+        } else if (canvasId === 'nature') {
+          Object.assign(state.canvasColors.nature, {
+            sky: c0,
+            mountains: c1,
+            hills: c2,
+            water: highlight,
+            grass: c3,
+            flowers: c4
+          });
+        } else if (canvasId === 'pattern') {
+          Object.assign(state.canvasColors.pattern, {
+            bg: c0,
+            frame: c1,
+            geometric: bridge,
+            leaves: c3,
+            petals: c2,
+            centerGem: c4
+          });
+        }
+      } else {
+        const map = state.canvasColors[canvasId];
+        Object.keys(map).forEach(partKey => {
+          if (partKey === 'skin') return;
+          if (partKey === 'bg' || partKey === 'sky' || partKey === 'wallpaper') {
+            map[partKey] = pick(lightBases);
+          } else {
+            map[partKey] = pick([...allAccents, bridge, dark]);
+          }
+        });
+      }
+
+      applyColorsToSvg(canvasId);
+    }
+
+    function autoAssignAllCanvases(shuffleCurrentOnly = false) {
+      if (shuffleCurrentOnly) {
+        assignColorsToSingleCanvas(state.activeCanvas, true);
+      } else {
+        Object.keys(CANVAS_PART_CONFIG).forEach(id => {
+          assignColorsToSingleCanvas(id, false);
+        });
+      }
+    }
+
+    function switchCanvas(canvasId) {
+      if (!CANVAS_PART_CONFIG[canvasId]) return;
+      state.activeCanvas = canvasId;
+
+      document.querySelectorAll('.canvas-tab').forEach(tab => {
+        const isTarget = tab.getAttribute('data-canvas') === canvasId;
+        tab.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+        tab.className = isTarget
+          ? 'canvas-tab px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-t border-x border-gray-200 bg-white text-indigo-600 -mb-px cursor-pointer transition'
+          : 'canvas-tab px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-t border-x border-transparent text-gray-500 hover:text-gray-800 cursor-pointer transition';
+      });
+
+      document.querySelectorAll('.preview-svg').forEach(svg => {
+        svg.classList.toggle('hidden', svg.id !== `svg-${canvasId}`);
+      });
+
+      const skinBar = document.getElementById('skin-tone-bar');
+      if (skinBar) {
+        skinBar.classList.toggle('hidden', canvasId !== 'character');
+      }
+
+      renderPartButtonsBar();
+    }
+
+    function renderPartButtonsBar() {
+      const bar = document.getElementById('part-buttons-bar');
+      if (!bar) return;
+      bar.innerHTML = '';
+
+      const config = CANVAS_PART_CONFIG[state.activeCanvas];
+      const colorMap = state.canvasColors[state.activeCanvas];
+      if (!config || !colorMap) return;
+
+      config.parts.forEach(part => {
+        const currentHex = colorMap[part.key] || '#FFFFFF';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-indigo-50 hover:border-indigo-300 text-xs font-medium text-gray-700 cursor-pointer transition';
+        btn.innerHTML = `
+          <span class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background:${currentHex}"></span>
+          <span>${part.label}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.canvasColors[state.activeCanvas][part.key] = state.activeColor;
+          applyColorsToSvg(state.activeCanvas);
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function initSvgInteractions() {
+      const badge = document.getElementById('hover-part-badge');
+
+      document.querySelectorAll('.char-part').forEach(el => {
+        const canvasId = el.getAttribute('data-canvas');
+        const partKey = el.getAttribute('data-part');
+        const label = el.getAttribute('data-label') || partKey;
+
+        el.addEventListener('mouseenter', () => {
+          if (badge) {
+            badge.textContent = `クリックで「${label}」を塗る`;
+            badge.classList.remove('hidden');
+          }
+        });
+
+        el.addEventListener('mouseleave', () => {
+          if (badge) badge.classList.add('hidden');
+        });
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.canvasColors[canvasId] && partKey) {
+            state.canvasColors[canvasId][partKey] = state.activeColor;
+            applyColorsToSvg(canvasId);
+          }
+        });
+      });
+
+      document.querySelectorAll('.skin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const skinHex = btn.getAttribute('data-skin');
+          if (skinHex) {
+            state.canvasColors.character.skin = skinHex;
+            applyColorsToSvg('character');
+          }
+        });
+      });
+    }
+
+    function exportActiveSvgAsPng() {
+      const svgEl = document.getElementById(`svg-${state.activeCanvas}`);
+      if (!svgEl) return;
+
+      const serializer = new XMLSerializer();
+      const svgString = serializer.serializeToString(svgEl);
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1000;
+        canvas.height = 1040;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+
+        const link = document.createElement('a');
+        link.download = `palette-muse-${state.currentThemeId}-${state.activeCanvas}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('配色イラストをPNG保存しました');
+      };
+      img.src = url;
+    }
+
+    // =========================================================================
+    // 7. 初期化＆イベントバインディング
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initSvgInteractions();
+      generateThemePalette('kawaii');
+
+      document.querySelectorAll('.canvas-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const targetCanvas = tab.getAttribute('data-canvas');
+          if (targetCanvas) switchCanvas(targetCanvas);
+        });
+      });
+
+      const handleRegenerate = () => {
+        generateThemePalette(state.currentThemeId);
+        showToast(`「${state.currentMoodName}」の新しい配色を生成しました`);
+      };
+
+      const handleShuffle = () => {
+        autoAssignAllCanvases(true);
+        showToast('現在の5色で配置パターンをシャッフルしました');
+      };
+
+      document.getElementById('btn-header-regenerate')?.addEventListener('click', handleRegenerate);
+      document.getElementById('btn-regenerate-local')?.addEventListener('click', handleRegenerate);
+      document.getElementById('btn-header-shuffle')?.addEventListener('click', handleShuffle);
+      document.getElementById('btn-canvas-shuffle')?.addEventListener('click', handleShuffle);
+
+      document.getElementById('btn-download-png')?.addEventListener('click', () => {
+        exportActiveSvgAsPng();
+      });
+
+      document.getElementById('btn-copy-all')?.addEventListener('click', () => {
+        const text = `【${state.currentMoodName}】メイン5色: ${state.mainColors.join(', ')} / 追加提案: ${state.suggestedColors.map(s => `${s.name}(${s.hex})`).join(', ')}`;
+        copyTextToClipboard(text, '全10色のカラーコード');
+      });
+    });
+  </script>
+</body>
+</html>
